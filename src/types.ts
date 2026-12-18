@@ -24,8 +24,12 @@ export interface Product {
   gemstone: string;
   description: string;
   price?: number;
+  discountPrice?: number;
   currency?: string;
   availability?: boolean;
+  sizes?: string[];
+  stockQuantity?: number;
+  isSample?: boolean;
   image: string;
   gallery: string[];
   featured?: boolean;

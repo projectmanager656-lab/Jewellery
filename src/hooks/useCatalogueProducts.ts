@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useState } from "react";
-import { readCategories, readPublishedCatalogue } from "../data/mongodb-api";
 import type { ApiCategory } from "../data/mongodb-api";
 import type { Product } from "../types";
 import { DEMO_MODE } from "../config/demo";
@@ -30,6 +29,9 @@ export function useCatalogueProducts(): CatalogueState {
     setLoading(true);
     setError(null);
     try {
+      const { readCategories, readPublishedCatalogue } = await import(
+        "../data/mongodb-api"
+      );
       const [rows, categoryRows] = await Promise.all([
         readPublishedCatalogue(),
         readCategories(),

@@ -1,13 +1,14 @@
 import { createApp } from "./app.js";
 import { assertRuntimeConfig, config } from "./config.js";
 import { connectDatabase } from "./db.js";
+import { safeErrorDetails } from "./safeLogging.js";
 
 try {
   assertRuntimeConfig();
   await connectDatabase();
   const app = createApp();
   const server = app.listen(config.PORT, () => {
-    console.log(`Shree Jewellers API listening on port ${config.PORT}.`);
+    console.log(`Wattamwar Jewellers API listening on port ${config.PORT}.`);
   });
 
   const shutdown = async () => {
@@ -18,8 +19,6 @@ try {
   process.on("SIGINT", shutdown);
   process.on("SIGTERM", shutdown);
 } catch (error) {
-  console.error(error instanceof Error && error.message.startsWith("Server cannot start.")
-    ? error.message
-    : "API startup failed. Check the backend environment and Atlas network access.");
+  console.error("API startup failed:", safeErrorDetails(error));
   process.exitCode = 1;
 }

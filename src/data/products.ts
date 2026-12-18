@@ -78,11 +78,11 @@ export const products: Product[] = [
     description:
       "A softly sculpted signet with a clean, considered face. Lovely on its own or alongside your favourites.",
     price: 25400,
-    image: image("photo-1605100804763-247f67b3557e"),
+    image: "/wattamwar-diamond-cluster-ring.jpg",
     gallery: [
-      image("photo-1605100804763-247f67b3557e", 1200),
-      image("photo-1617038220319-276d3cfab638", 1200),
-      image("photo-1535632066927-ab7c9ab60908", 1200),
+      "/wattamwar-diamond-cluster-ring.jpg",
+      "/wattamwar-twin-diamond-band.jpg",
+      "/wattamwar-statement-diamond-ring.jpg",
     ],
     newArrival: true,
   },
@@ -233,11 +233,11 @@ export const products: Product[] = [
     description:
       "A graceful halo setting gives this classic ring a little extra brilliance from every angle.",
     price: 58300,
-    image: image("photo-1605100804763-247f67b3557e"),
+    image: "/wattamwar-diamond-set-gold-band.jpg",
     gallery: [
-      image("photo-1605100804763-247f67b3557e", 1200),
-      image("photo-1535632066927-ab7c9ab60908", 1200),
-      image("photo-1515562141207-7a88fb7ce338", 1200),
+      "/wattamwar-diamond-set-gold-band.jpg",
+      "/wattamwar-twin-diamond-band.jpg",
+      "/wattamwar-diamond-cluster-ring.jpg",
     ],
   },
   {

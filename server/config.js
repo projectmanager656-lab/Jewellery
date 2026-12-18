@@ -8,7 +8,7 @@ const configSchema = z.object({
   PORT: z.coerce.number().int().positive().default(4000),
   CLIENT_ORIGIN: z.string().url().default("http://localhost:5173"),
   MONGODB_URI: z.string().default(""),
-  MONGODB_DB_NAME: z.string().default("shree_jewellers"),
+  MONGODB_DB_NAME: z.string().default("Wattamwar_jewellers"),
   JWT_SECRET: z.string().default(""),
   CLOUDINARY_CLOUD_NAME: z.string().default(""),
   CLOUDINARY_API_KEY: z.string().default(""),
@@ -28,6 +28,7 @@ export const config = Object.freeze({
       parsed.data.CLOUDINARY_API_SECRET,
   ),
   cookieName: "sj_admin_session",
+  customerCookieName: "sj_customer_session",
   cookieSecure: parsed.data.NODE_ENV === "production",
   cookieMaxAgeMs: 8 * 60 * 60 * 1000,
 });

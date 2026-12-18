@@ -23,6 +23,7 @@ import { Catalogue, ProductCard, ProductGrid } from "../components/Catalogue";
 import { EnquiryForm } from "../components/EnquiryForm";
 import { formatPrice } from "../utils/formatPrice";
 import { PRICE_RANGES } from "../config";
+import { apiRequest } from "../data/mongodb-api";
 import { SHOP_CONFIG } from "../config";
 import type { CatalogueCategory, PriceRange, Product } from "../types";
 import type { ProductCategory } from "../types";
@@ -42,11 +43,14 @@ interface HomePageProps extends SharedProductProps {
   catalogueError: string | null;
   products: Product[];
   recentlyViewed: Product[];
+  content?: { announcement?: string; heroEyebrow?: string; heroTitle?: string; heroDescription?: string; newsletterTitle?: string; newsletterDescription?: string };
 }
 
 interface CataloguePageProps extends SharedProductProps {
   categories: CategoryOption[];
   products: Product[];
+  catalogueLoading: boolean;
+  catalogueError: string | null;
   category: CatalogueCategory;
   priceRange: PriceRange;
   search: string;
@@ -68,6 +72,41 @@ interface ProductSectionProps extends SharedProductProps {
 
 type OccasionSlug =
   "wedding" | "engagement" | "festival" | "daily-wear" | "gifting";
+
+function ImageCategoryCard({
+  to,
+  src,
+  alt,
+  title,
+  aspectClass = "aspect-[0.88]",
+  imageFitClass = "object-cover object-center",
+}: {
+  to: string;
+  src: string;
+  alt: string;
+  title: string;
+  aspectClass?: string;
+  imageFitClass?: string;
+}) {
+  return (
+    <Link
+      to={to}
+      className={`group relative ${aspectClass} overflow-hidden border border-[#e9e1e8] bg-[#f4f0f5]`}
+    >
+      <img
+        src={src}
+        alt={alt}
+        loading="lazy"
+        decoding="async"
+        className={`size-full ${imageFitClass} transition-transform duration-500 group-hover:scale-105`}
+      />
+      <span className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/65 to-transparent px-4 pb-4 pt-12 font-serif text-lg text-white">
+        {title}
+        <ArrowUpRight size={15} className="ml-2 inline" />
+      </span>
+    </Link>
+  );
+}
 
 const OCCASIONS: {
   slug: OccasionSlug;
@@ -121,26 +160,322 @@ export function HomePage({
   wishlistIds,
   onToggleWishlist,
   recentlyViewed,
+  content,
 }: HomePageProps) {
+  const [uploadedGallery, setUploadedGallery] = useState<Array<{ _id: string; url: string; altText: string; caption?: string }>>([]);
+  const [newsletterEmail, setNewsletterEmail] = useState("");
+  const [newsletterMessage, setNewsletterMessage] = useState("");
+  const [newsletterBusy, setNewsletterBusy] = useState(false);
+  useEffect(() => { let active = true; void apiRequest<{ items: Array<{ _id: string; url: string; altText: string; caption?: string }> }>("/gallery").then((result) => { if (active) setUploadedGallery(result.items); }).catch(() => {}); return () => { active = false; }; }, []);
   const featured = products.filter((product) => product.featured).slice(0, 4);
   const arrivals = products.filter((product) => product.newArrival).slice(0, 4);
   const popular = products.filter((product) => product.bestseller).slice(0, 4);
+  const newGalleryFiles = [
+    "Pasted 26-11-2026 at 12.09.20.png",
+    "Pasted 26-11-2026 at 12.09.31.png",
+    "Pasted 26-11-2026 at 12.09.47.png",
+    "Pasted 26-11-2026 at 12.09.55.png",
+    "Pasted 26-11-2026 at 12.10.11.png",
+    "Pasted 26-11-2026 at 12.10.21.png",
+    "Pasted 26-11-2026 at 12.10.27.png",
+    "Pasted 26-11-2026 at 12.10.32.png",
+    "Pasted 26-11-2026 at 12.10.41.png",
+    "Pasted 26-11-2026 at 12.10.49.png",
+    "Pasted 26-11-2026 at 12.10.54.png",
+    "Pasted 26-11-2026 at 12.11.05.png",
+    "Pasted 26-11-2026 at 12.11.11.png",
+    "Pasted 26-11-2026 at 12.11.19.png",
+    "Pasted 26-11-2026 at 12.11.25.png",
+    "Pasted 26-11-2026 at 12.11.31.png",
+    "Pasted 26-11-2026 at 12.11.36.png",
+    "Pasted 26-11-2026 at 12.11.42.png",
+    "Pasted 26-11-2026 at 12.11.46.png",
+    "Pasted 26-11-2026 at 12.11.54.png",
+    "Pasted 26-11-2026 at 12.12.00.png",
+    "Pasted 26-11-2026 at 12.12.04.png",
+    "Pasted 26-11-2026 at 12.12.11.png",
+    "Pasted 26-11-2026 at 12.12.16.png",
+    "Pasted 26-11-2026 at 12.12.22.png",
+    "Pasted 26-11-2026 at 12.12.38.png",
+    "Pasted 26-11-2026 at 12.12.44.png",
+    "Pasted 26-11-2026 at 12.12.50.png",
+    "Pasted 26-11-2026 at 12.12.55.png",
+    "Pasted 26-11-2026 at 12.12.59.png",
+    "Pasted 26-11-2026 at 12.13.04.png",
+    "Pasted 26-11-2026 at 12.13.10.png",
+    "Pasted 26-11-2026 at 12.13.15.png",
+    "Pasted 26-11-2026 at 12.13.19.png",
+    "Pasted 26-11-2026 at 12.13.25.png",
+    "Pasted 26-11-2026 at 12.13.35.png",
+    "Pasted 26-11-2026 at 12.13.48.png",
+    "Pasted 30-11-2026 at 11.06.35.png",
+    "Pasted 01-12-2026 at 13.58.48.png",
+    "Pasted 01-12-2026 at 13.59.01.png",
+    "Pasted 01-12-2026 at 13.59.08.png",
+    "Pasted 01-12-2026 at 13.59.19.png",
+    "Pasted 01-12-2026 at 13.59.24.png",
+    "Pasted 01-12-2026 at 13.59.31.png",
+    "Pasted 01-12-2026 at 13.59.43.png",
+    "Pasted 01-12-2026 at 13.59.48.png",
+    "Pasted 01-12-2026 at 13.59.53.png",
+    "Pasted 01-12-2026 at 14.00.06.png",
+    "Pasted 01-12-2026 at 14.00.12.png",
+    "Pasted 01-12-2026 at 14.00.18.png",
+    "Pasted 01-12-2026 at 14.00.24.png",
+    "Pasted 01-12-2026 at 14.00.38.png",
+    "Pasted 01-12-2026 at 14.00.49.png",
+    "Pasted 01-12-2026 at 14.00.58.png",
+    "Pasted 01-12-2026 at 14.01.08.png",
+    "Pasted 01-12-2026 at 14.01.19.png",
+    "Pasted 01-12-2026 at 14.01.30.png",
+    "Pasted 01-12-2026 at 14.01.37.png",
+    "Pasted 01-12-2026 at 14.01.43.png",
+    "Pasted 01-12-2026 at 14.02.41.png",
+    "Pasted 01-12-2026 at 14.03.51.png",
+    "Pasted 01-12-2026 at 14.03.57.png",
+    "Pasted 01-12-2026 at 14.04.04.png",
+    "Pasted 01-12-2026 at 14.04.18.png",
+  ];
+  const localGalleryItems = [
+    {
+      src: "/wattamwar-gold-name-pendant.jpg",
+      alt: "Gold name pendant photographed on a dark wood surface",
+      caption: "Gold name pendant",
+      imageClass: "bg-[#f7f4f0]",
+    },
+    {
+      src: "/wattamwar-enamel-name-pendant.jpg",
+      alt: "Gold name pendant with colorful enamel detail on a wood surface",
+      caption: "Enamel detail name pendant",
+      imageClass: "bg-[#f7f4f0]",
+    },
+    {
+      src: "/wattamwar-diamond-cluster-ring.jpg",
+      alt: "Gold ring with a clustered diamond setting",
+      caption: "Diamond cluster gold ring",
+      imageClass: "bg-[#f7f4f0]",
+    },
+    {
+      src: "/wattamwar-twin-diamond-band.jpg",
+      alt: "Pair of gold bands set with diamonds",
+      caption: "Twin diamond band ring",
+      imageClass: "bg-[#f7f4f0]",
+    },
+    {
+      src: "/wattamwar-statement-diamond-ring.jpg",
+      alt: "Gold statement ring with a central diamond cluster",
+      caption: "Statement diamond ring",
+      imageClass: "bg-[#f7f4f0]",
+    },
+    {
+      src: "/wattamwar-diamond-set-gold-band.jpg",
+      alt: "Gold band ring with diamonds set around the band",
+      caption: "Diamond-set gold band",
+      imageClass: "bg-[#f7f4f0]",
+    },
+    {
+      src: "/wattamwar-diamond-bangle-01.jpg",
+      alt: "Gold and diamond bangle with a dark textured band",
+      caption: "Diamond-accented gold bangle",
+      imageClass: "bg-white",
+    },
+    {
+      src: "/wattamwar-diamond-bangle-02.jpg",
+      alt: "Gold bangle with a central diamond panel and dark textured band",
+      caption: "Gold bangle with diamond panel",
+      imageClass: "bg-white",
+    },
+    {
+      src: "/wattamwar-diamond-bangle-03.jpg",
+      alt: "Gold bangle with diamond-set panels and a dark textured band",
+      caption: "Diamond-panel gold bangle",
+      imageClass: "bg-white",
+    },
+    {
+      src: "/wattamwar-diamond-bangle-04.jpg",
+      alt: "Gold bangle with decorative diamond panels and a dark textured band",
+      caption: "Decorative diamond gold bangle",
+      imageClass: "bg-white",
+    },
+    {
+      src: "/wattamwar-diamond-bangle-05.jpg",
+      alt: "Gold bangle with a sunburst detail and diamond panels",
+      caption: "Sunburst diamond bangle",
+      imageClass: "bg-white",
+    },
+    {
+      src: "/wattamwar-pearl-ruby-necklace-set.jpg",
+      alt: "Pearl necklace and matching gold earrings with ruby accents",
+      caption: "Pearl and ruby necklace set",
+      imageClass: "bg-white",
+    },
+    {
+      src: "/wattamwar-gold-floral-pendant-set.jpg",
+      alt: "Gold floral pendant and matching earrings with pearl drops",
+      caption: "Gold floral pendant set",
+      imageClass: "bg-white",
+    },
+    {
+      src: "/wattamwar-diamond-accent-pendant-set.jpg",
+      alt: "Gold pendant and matching earrings with diamond accents",
+      caption: "Diamond-accented pendant set",
+      imageClass: "bg-white",
+    },
+    {
+      src: "/wattamwar-openwork-pendant-set.jpg",
+      alt: "Openwork gold pendant and matching earrings",
+      caption: "Openwork gold pendant set",
+      imageClass: "bg-white",
+    },
+    {
+      src: "/wattamwar-filigree-pendant-set.jpg",
+      alt: "Gold filigree pendant and matching earrings with red accents",
+      caption: "Filigree pendant set",
+      imageClass: "bg-white",
+    },
+    {
+      src: "/wattamwar-ruby-pendant-set.jpg",
+      alt: "Gold pendant and matching earrings with ruby accents",
+      caption: "Ruby-accented pendant set",
+      imageClass: "bg-white",
+    },
+    {
+      src: "/wattamwar-geometric-pendant-set.jpg",
+      alt: "Geometric gold pendant and matching earrings with diamond accents",
+      caption: "Geometric pendant set",
+      imageClass: "bg-white",
+    },
+    {
+      src: "/wattamwar-openwork-oval-pendant-set.jpg",
+      alt: "Oval openwork gold pendant and matching earrings",
+      caption: "Openwork oval pendant set",
+      imageClass: "bg-white",
+    },
+    {
+      src: "/wattamwar-ganesh-pendant.jpg",
+      alt: "Gold Ganesh pendant on a dark background",
+      caption: "Gold Ganesh pendant",
+      imageClass: "bg-[#f7f4f0]",
+    },
+  ];
+  const newGalleryTitles = [
+    "Ganesha Heart Studs",
+    "Durga on the Lion",
+    "Seated Ganesha Motif",
+    "Blessing Ganesha Pendant",
+    "Krishna and the Cow",
+    "Dancing Figure Pendant",
+    "Temple Ganesha Pendant",
+    "Ornate Ganesha Motif",
+    "Classic Ganesha Pendant",
+    "Heritage Ganesha Design",
+    "Seated Ganesha Motif",
+    "Lakshmi Lotus Design",
+    "Flute Playing Krishna",
+    "Peacock Gold Motif",
+    "Floral Gold Motif",
+    "Peacock Jewellery Details",
+    "Shiva Pendant Design",
+    "Sai Baba Gold Motif",
+    "Five Faced Ganesha",
+    "Ganesha Profile Pendant",
+    "Temple Ganesha Design",
+    "Ganesha Face Pendant",
+    "Hanuman Gold Pendant",
+    "Hanuman Bust Design",
+    "Krishna beneath the Serpent",
+    "Durga Gold Motif",
+    "Bal Krishna Design",
+    "Saraswati Veena Motif",
+    "Shiva Lingam Design",
+    "Shiva Family Motif",
+    "Panchmukhi Hanuman Design",
+    "Temple Deity Pendant",
+    "Vishnu and Lakshmi",
+    "Venkateshwara Temple Motif",
+    "Murugan and the Peacock",
+    "Ram and Sita Design",
+    "Venkateshwara Gold Motif",
+    "Gold Om Pendant",
+    "Sculpted Gold Bands",
+    "Textured Gold Pair",
+    "Diamond Accent Bands",
+    "Lattice Diamond Rings",
+    "Openwork Gold Rings",
+    "Golden Swirl Rings",
+    "Diamond Channel Pair",
+    "Brilliant Accent Bands",
+    "Twin Channel Bands",
+    "Zigzag Diamond Rings",
+    "Bezel Diamond Pair",
+    "Pavé Channel Bands",
+    "Solitaire Bezel Rings",
+    "Onyx Accent Bands",
+    "Geometric Solitaire Pair",
+    "Pavé Square Rings",
+    "Statement Diamond Pair",
+    "Diamond Lattice Bands",
+    "Geometric Gemstone Rings",
+    "Textured Gold Bands",
+    "Diagonal Diamond Pair",
+    "Ribbed Gold Bands",
+    "Green Gemstone Rings",
+    "Polished Ribbed Pair",
+    "Openwork Diamond Rings",
+    "Classic Solitaire Pair",
+  ];
+  const whiteBackgroundRingFiles = new Set([
+    "Pasted 01-12-2026 at 13.59.01.png",
+    "Pasted 01-12-2026 at 13.59.08.png",
+    "Pasted 01-12-2026 at 13.59.19.png",
+    "Pasted 01-12-2026 at 13.59.24.png",
+    "Pasted 01-12-2026 at 13.59.31.png",
+    "Pasted 01-12-2026 at 13.59.43.png",
+    "Pasted 01-12-2026 at 13.59.48.png",
+    "Pasted 01-12-2026 at 13.59.53.png",
+    "Pasted 01-12-2026 at 14.00.06.png",
+    "Pasted 01-12-2026 at 14.00.12.png",
+    "Pasted 01-12-2026 at 14.00.18.png",
+    "Pasted 01-12-2026 at 14.00.24.png",
+    "Pasted 01-12-2026 at 14.00.38.png",
+    "Pasted 01-12-2026 at 14.00.49.png",
+    "Pasted 01-12-2026 at 14.00.58.png",
+    "Pasted 01-12-2026 at 14.01.19.png",
+  ]);
+  const newGalleryItems = newGalleryFiles.map((filename, index) => {
+    const title = newGalleryTitles[index] ?? "Gold devotional motif";
+    return {
+      src: `/new-gallery-images/${encodeURIComponent(filename)}`,
+      alt: title,
+      title,
+      to: filename.startsWith("Pasted 01-12-2026") ? "/catalogue?category=Rings" : "/catalogue?category=Pendants",
+      imageFitClass: whiteBackgroundRingFiles.has(filename) ? "object-contain object-center" : "object-cover object-center",
+    };
+  });
+  const galleryItems = [
+    ...localGalleryItems,
+    ...uploadedGallery.filter((item) => !localGalleryItems.some((existing) => existing.src === item.url)).map((item) => ({ src: item.url, alt: item.altText, caption: item.caption || item.altText, imageClass: "bg-white" })),
+  ];
+
+  async function subscribe(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault(); setNewsletterBusy(true); setNewsletterMessage("");
+    try { await apiRequest("/newsletter", { method: "POST", body: JSON.stringify({ email: newsletterEmail, consent: true }) }); setNewsletterMessage("You’re subscribed to showroom notes."); setNewsletterEmail(""); }
+    catch (cause) { setNewsletterMessage(cause instanceof Error ? cause.message : "Subscription could not be saved."); }
+    finally { setNewsletterBusy(false); }
+  }
 
   return (
     <main>
-      <section className="relative isolate mx-auto grid max-w-[1600px] overflow-hidden bg-[#f7f3f0] lg:min-h-[640px] lg:grid-cols-[0.88fr_1.12fr]">
-        <div className="relative z-10 flex flex-col justify-center px-6 py-12 sm:px-12 sm:py-16 lg:px-20 lg:py-20">
+      <section className="relative isolate mx-auto grid max-w-[1600px] grid-cols-1 overflow-hidden bg-[#f7f3f0] lg:min-h-[560px] lg:grid-cols-[0.88fr_1.12fr]">
+        <div className="relative z-10 flex flex-col justify-center px-6 py-10 sm:px-12 sm:py-12 lg:px-16 lg:py-14">
           <p className="mb-5 text-[10px] font-semibold tracking-[0.2em] text-[#846a8e]">
-            THE SHREE JEWELLERS EDIT
+            {content?.heroEyebrow || "THE WATTAMWAR JEWELLERS EDIT"}
           </p>
           <h1 className="max-w-2xl font-serif text-[42px] leading-[1.06] text-[#29242b] sm:text-[64px] lg:text-[76px]">
-            A little light,
-            <br />
-            to keep <em className="font-normal text-[#765d80]">close.</em>
+            {content?.heroTitle || "A little light, to keep close."}
           </h1>
           <p className="mt-6 max-w-md text-sm leading-7 text-[#716a75]">
-            Discover gold, diamond and occasion jewellery. Browse at your own
-            pace, then speak directly with the showroom about any piece.
+            {content?.heroDescription || "Discover gold, diamond and occasion jewellery. Browse at your own pace, then speak directly with the showroom about any piece."}
           </p>
           <div className="mt-8 flex flex-wrap items-center gap-5">
             <Link
@@ -167,16 +502,49 @@ export function HomePage({
             DIRECT SHOWROOM ENQUIRIES
           </p>
         </div>
-        <div className="relative min-h-[320px] lg:min-h-[650px]">
-          <img
-            src="https://images.unsplash.com/photo-1617038220319-276d3cfab638?auto=format&fit=crop&w=2000&q=90"
-            alt="Gold jewellery photographed in soft, natural light"
-            fetchPriority="high"
-            className="absolute inset-0 size-full object-cover"
-          />
-          <div className="absolute inset-0 bg-gradient-to-r from-[#f7f3f0]/25 via-transparent to-black/15 lg:from-[#f7f3f0]/35" />
-          <div className="absolute bottom-5 left-5 right-5 flex justify-between border-t border-white/60 pt-3 text-[9px] tracking-[0.15em] text-white drop-shadow sm:bottom-8 sm:left-10 sm:right-10">
-            SHREE JEWELLERS <span>GOLD · DIAMOND · OCCASION</span>
+        <div className="relative h-[320px] overflow-hidden bg-[#ece8e3] sm:h-[420px] lg:h-[560px]">
+          <div className="absolute inset-0 flex items-center justify-center p-2 sm:p-3 lg:p-4">
+            <img
+              src="/new-gallery-images/Pasted%2026-11-2026%20at%2012.13.48.png"
+              alt="Silver detailed standing deity jewellery-style sculpture on a dark background"
+              width="1684"
+              height="1190"
+              fetchPriority="high"
+              decoding="sync"
+              className="size-full object-contain"
+            />
+          </div>
+          <div className="absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-[#1d1916]/95 via-[#1d1916]/55 to-transparent" />
+          <div className="absolute bottom-0 left-0 right-0 flex min-h-16 items-end justify-between border-t border-white/30 px-5 pb-4 pt-7 text-[9px] font-semibold tracking-[0.16em] text-white sm:px-8 sm:pb-5">
+            <span>WATTAMWAR JEWELLERS</span>
+            <span className="text-white/85">GOLD · DIAMOND · OCCASION</span>
+          </div>
+        </div>
+      </section>
+
+      <section className="bg-[#17130d] text-white">
+        <div className="mx-auto max-w-[1480px] px-4 py-10 sm:px-7 sm:py-12 lg:px-12 lg:py-14">
+          <div className="mb-6">
+            <p className="mb-2 text-[9px] font-semibold tracking-[0.2em] text-[#d6b46a]">
+              WATTAMWAR JEWELLERS · GOLD COLLECTION
+            </p>
+            <h2 className="font-serif text-3xl sm:text-4xl">Gold &amp; diamond jewellery</h2>
+          </div>
+          <div className="columns-1 gap-x-5 sm:columns-2 sm:gap-x-6 xl:columns-3">
+            {galleryItems.map((item) => (
+              <figure key={item.src} className="mb-5 w-full break-inside-avoid overflow-hidden border border-[#80683b]/70 bg-[#f7f4f0] sm:mb-6">
+                <img
+                  src={item.src}
+                  alt={item.alt}
+                  loading="lazy"
+                  decoding="async"
+                  className={`block h-auto w-full object-contain ${item.imageClass}`}
+                />
+                <figcaption className="border-t border-[#80683b]/60 px-4 py-3 text-xs tracking-wide text-[#e6d4a6]">
+                  {item.caption}
+                </figcaption>
+              </figure>
+            ))}
           </div>
         </div>
       </section>
@@ -238,23 +606,14 @@ export function HomePage({
             };
             const photo = photos[item.value.toLowerCase()] || "photo-1515562141207-7a88fb7ce338";
             return (
-            <Link
-              key={item.value}
-              to={`/catalogue?category=${encodeURIComponent(item.value)}`}
-              className="group relative aspect-[0.88] overflow-hidden bg-[#f4f0f5]"
-            >
-              <img
+              <ImageCategoryCard
+                key={item.value}
+                to={`/catalogue?category=${encodeURIComponent(item.value)}`}
                 src={`https://images.unsplash.com/${photo}?auto=format&fit=crop&w=700&q=80`}
                 alt={`${item.label} jewellery collection`}
-                loading="lazy"
-                className="size-full object-cover transition-transform duration-500 group-hover:scale-105"
+                title={item.label}
               />
-              <span className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/65 to-transparent px-4 pb-4 pt-12 font-serif text-lg text-white">
-                {item.label}
-                <ArrowUpRight size={15} className="ml-2 inline" />
-              </span>
-            </Link>
-          );})}
+            );})}
         </div>
       </section>
 
@@ -306,7 +665,7 @@ export function HomePage({
 
       {products.length > 0 && <>
       <ProductSection
-        eyebrow="THE SHREE EDIT"
+        eyebrow="THE WATTAMWAR EDIT"
         title="Featured jewellery"
         products={featured}
         wishlistIds={wishlistIds}
@@ -354,6 +713,45 @@ export function HomePage({
           </div>
         </section>
       )}
+      <section className="border-y border-[#ebe6ed] bg-white">
+        <div className="mx-auto max-w-[1480px] px-5 py-12 sm:px-8 lg:px-12">
+          <p className="text-[9px] font-semibold tracking-[.18em] text-[#846a8e]">THE WATTAMWAR EXPERIENCE</p>
+          <h2 className="mt-2 font-serif text-3xl text-[#29242b]">A considered way to discover jewellery</h2>
+          <div className="mt-6 grid gap-3 sm:grid-cols-3">
+            {[["Speak with the showroom", "Ask about current availability and details before placing an order."], ["Explore at your own pace", "Compare categories, save pieces, and return to your shortlist."], ["Confirm before purchase", "Order requests remain pending until the showroom confirms the details."]].map(([title, detail]) => <article key={title} className="border border-[#e8e2ea] bg-[#fcfbfc] p-5"><h3 className="font-serif text-xl text-[#43224e]">{title}</h3><p className="mt-2 text-xs leading-5 text-[#716a75]">{detail}</p></article>)}
+          </div>
+          <div className="mt-8 border-t border-[#eeeaf0] pt-5"><p className="text-[9px] font-semibold tracking-[.15em] text-[#9a7d46]">DEMO TESTIMONIAL LAYOUT · PLACEHOLDER COPY, NOT CUSTOMER REVIEWS</p><div className="mt-3 grid gap-3 sm:grid-cols-3">{["A thoughtful way to browse a collection.", "The showroom team helped clarify the details.", "A lovely experience from discovery to enquiry."].map((quote, index) => <blockquote key={quote} className="border-l border-[#d8c6a1] pl-4 font-serif text-lg text-[#514c53]">“{quote}”<cite className="mt-2 block font-sans text-[9px] not-italic tracking-wide text-[#827985]">Demo quote {index + 1} · replace with approved review</cite></blockquote>)}</div></div>
+        </div>
+      </section>
+      <section className="border-y border-[#d8c6a1] bg-[#fbf7ed]">
+        <div className="mx-auto grid max-w-[1200px] gap-6 px-5 py-12 sm:grid-cols-[1fr_auto] sm:items-center sm:px-8">
+          <div><p className="text-[9px] font-semibold tracking-[.18em] text-[#846a8e]">A WATTAMWAR NOTE</p><h2 className="mt-2 font-serif text-3xl text-[#29242b]">{content?.newsletterTitle || "Collection news, occasionally."}</h2><p className="mt-2 text-xs leading-5 text-[#716a75]">{content?.newsletterDescription || "Join the email list for showroom updates. You can unsubscribe at any time."}</p></div>
+          <form onSubmit={(e) => void subscribe(e)} className="flex flex-wrap gap-2"><label className="sr-only" htmlFor="newsletter-email">Email address</label><input id="newsletter-email" type="email" required value={newsletterEmail} onChange={(e) => setNewsletterEmail(e.currentTarget.value)} placeholder="Your email address" className="h-11 min-w-52 border border-[#e1d9ca] bg-white px-3 text-xs"/><button disabled={newsletterBusy} className="h-11 bg-[#43224e] px-5 text-xs text-white disabled:opacity-60">{newsletterBusy ? "Saving…" : "Subscribe"}</button>{newsletterMessage && <p role="status" className="w-full text-[10px] text-[#514c53]">{newsletterMessage}</p>}</form>
+        </div>
+      </section>
+      <section className="mx-auto max-w-[1480px] px-4 py-14 sm:px-7 lg:px-12 lg:py-20">
+        <div className="mb-7 flex items-end justify-between gap-4">
+          <div>
+            <p className="mb-2 text-[9px] font-semibold tracking-[0.18em] text-[#846a8e]">
+              JUST ARRIVED
+            </p>
+            <h2 className="font-serif text-3xl text-[#29242b]">New arrivals</h2>
+          </div>
+        </div>
+        <div className="grid grid-cols-1 gap-3 min-[420px]:grid-cols-2 lg:grid-cols-4">
+          {newGalleryItems.map((item) => (
+            <ImageCategoryCard
+              key={item.src}
+              to={item.to}
+              src={item.src}
+              alt={item.alt}
+              title={item.title}
+              aspectClass="aspect-[3/4]"
+              imageFitClass={item.imageFitClass}
+            />
+          ))}
+        </div>
+      </section>
     </main>
   );
 }
@@ -432,6 +830,8 @@ function ProductSection({
 export function CataloguePage({
   categories,
   products,
+  catalogueLoading,
+  catalogueError,
   category,
   priceRange,
   search,
@@ -451,6 +851,11 @@ export function CataloguePage({
       (category === "gold" && /gold/i.test(product.material)) ||
       (category === "diamond" &&
         /diamond/i.test(`${product.material} ${product.gemstone}`)) ||
+      (category === "gold-rings" &&
+        product.category === "Rings" && /gold/i.test(product.material)) ||
+      (category === "wedding-rings" && product.category === "Rings") ||
+      (category === "diamond-rings" &&
+        product.category === "Rings" && /diamond/i.test(`${product.material} ${product.gemstone}`)) ||
       (category === "featured" && product.featured) ||
       (category === "new" && product.newArrival) ||
       (category === "bestseller" && product.bestseller) ||
@@ -482,7 +887,7 @@ export function CataloguePage({
 
   return (
     <main>
-      <section className="mx-auto max-w-[1480px] px-4 pt-7 sm:px-7 lg:px-12">
+      <section className="mx-auto max-w-[1480px] px-4 pt-6 sm:px-7 lg:px-12 lg:pt-8">
         <div className="mb-3 flex items-center gap-2 text-[10px] text-[#89828c]">
           <Link to="/" className="hover:text-[#43224e]">
             Home
@@ -496,7 +901,7 @@ export function CataloguePage({
         <div className="flex flex-wrap items-end justify-between gap-4 border-b border-[#eeeaf0] pb-5">
           <div>
             <p className="text-[9px] font-semibold tracking-[0.16em] text-[#846a8e]">
-              SHREE JEWELLERS CATALOGUE
+              WATTAMWAR JEWELLERS CATALOGUE
             </p>
             <h1 className="mt-2 font-serif text-3xl text-[#29242b] sm:text-4xl">
               Jewellery collection
@@ -544,18 +949,24 @@ export function CataloguePage({
           )}
         </label>
       </section>
-      <Catalogue
-        categories={categories}
-        products={filtered}
-        category={category}
-        setCategory={onCategoryChange}
-        priceRange={priceRange}
-        setPriceRange={onPriceRangeChange}
-        sort={sort}
-        setSort={onSortChange}
-        wishlistIds={wishlistIds}
-        onToggleWishlist={onToggleWishlist}
-      />
+      {catalogueLoading ? (
+        <p role="status" className="mx-auto max-w-[1480px] px-4 py-16 text-center text-sm text-[#716a75] sm:px-7 lg:px-12">Loading jewellery collection…</p>
+      ) : catalogueError ? (
+        <p role="alert" className="mx-auto max-w-[1480px] px-4 py-16 text-center text-sm text-[#716a75] sm:px-7 lg:px-12">The collection could not be loaded. Please use “Try again” above to reconnect.</p>
+      ) : (
+        <Catalogue
+          categories={categories}
+          products={filtered}
+          category={category}
+          setCategory={onCategoryChange}
+          priceRange={priceRange}
+          setPriceRange={onPriceRangeChange}
+          sort={sort}
+          setSort={onSortChange}
+          wishlistIds={wishlistIds}
+          onToggleWishlist={onToggleWishlist}
+        />
+      )}
       <section className="mx-auto max-w-[1480px] px-4 pb-12 sm:px-7 lg:px-12">
         <button
           type="button"
@@ -578,10 +989,10 @@ export function WishlistPage({
   const savedProducts = products.filter((product) =>
     wishlistIds.includes(product.id),
   );
-  const shareMessage = `My Shree Jewellers saved collection:\n${savedProducts
+  const shareMessage = `My Wattamwar Jewellers saved collection:\n${savedProducts
     .map(
       (product) =>
-        `${product.name} (${product.code}): ${window.location.origin}${window.location.pathname}#/product/${product.id}`,
+        `${product.name} (${product.code}): ${window.location.origin}/product/${product.id}`,
     )
     .join("\n")}`;
 
@@ -597,13 +1008,13 @@ export function WishlistPage({
   }
 
   return (
-    <main className="mx-auto max-w-[1480px] px-4 py-12 sm:px-7 lg:px-12">
+    <main className="mx-auto max-w-[1480px] px-4 py-9 sm:px-7 sm:py-11 lg:px-12 lg:py-12">
       <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
         <div>
           <p className="mb-2 text-[9px] font-semibold tracking-[0.18em] text-[#846a8e]">
             SAVED ON THIS DEVICE
           </p>
-          <h1 className="font-serif text-4xl text-[#29242b]">
+          <h1 className="font-serif text-3xl text-[#29242b] sm:text-4xl">
             My Jewellery Box
           </h1>
           <p className="mt-2 text-xs text-[#79737c]">
@@ -673,13 +1084,13 @@ export function ComparePage({
     .filter((product): product is Product => product !== undefined);
 
   return (
-    <main className="mx-auto max-w-[1480px] px-4 py-12 sm:px-7 lg:px-12">
+    <main className="mx-auto max-w-[1480px] px-4 py-9 sm:px-7 sm:py-11 lg:px-12 lg:py-12">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <p className="mb-2 text-[9px] font-semibold tracking-[0.18em] text-[#846a8e]">
             SIDE-BY-SIDE DETAILS
           </p>
-          <h1 className="font-serif text-4xl text-[#29242b]">
+          <h1 className="font-serif text-3xl text-[#29242b] sm:text-4xl">
             Compare jewellery
           </h1>
           <p className="mt-2 text-xs text-[#79737c]">
@@ -823,7 +1234,7 @@ export function OccasionPage({
           to="/"
           className="mt-5 inline-block text-sm text-[#43224e] underline underline-offset-4"
         >
-          Back to Shree Jewellers
+          Back to Wattamwar Jewellers
         </Link>
       </main>
     );
@@ -834,11 +1245,11 @@ export function OccasionPage({
   );
 
   return (
-    <main className="mx-auto max-w-[1480px] px-4 py-10 sm:px-7 lg:px-12">
+    <main className="mx-auto max-w-[1480px] px-4 py-8 sm:px-7 sm:py-10 lg:px-12 lg:py-12">
       <p className="mb-2 text-[9px] font-semibold tracking-[0.18em] text-[#846a8e]">
         OCCASION EDIT · SAMPLE CATEGORY GROUPING
       </p>
-      <h1 className="font-serif text-4xl text-[#29242b]">
+      <h1 className="font-serif text-3xl text-[#29242b] sm:text-4xl">
         {occasion.title} jewellery
       </h1>
       <p className="mt-3 max-w-xl text-sm leading-6 text-[#716a75]">
@@ -880,6 +1291,11 @@ export function MatchFinderPage({
         /gold/i.test(product.material)) ||
       (jewelleryType === "diamond" &&
         /diamond/i.test(`${product.material} ${product.gemstone}`)) ||
+      (jewelleryType === "gold-rings" &&
+        product.category === "Rings" && /gold/i.test(product.material)) ||
+      (jewelleryType === "wedding-rings" && product.category === "Rings") ||
+      (jewelleryType === "diamond-rings" &&
+        product.category === "Rings" && /diamond/i.test(`${product.material} ${product.gemstone}`)) ||
       product.category === jewelleryType;
     const matchesBudget =
       budget.max === Infinity ||
@@ -890,11 +1306,11 @@ export function MatchFinderPage({
   });
 
   return (
-    <main className="mx-auto max-w-[1200px] px-4 py-10 sm:px-7 lg:px-12">
+    <main className="mx-auto max-w-[1200px] px-4 py-8 sm:px-7 sm:py-10 lg:px-12 lg:py-12">
       <p className="mb-2 text-[9px] font-semibold tracking-[0.18em] text-[#846a8e]">
         A FEW THOUGHTFUL QUESTIONS
       </p>
-      <h1 className="font-serif text-4xl text-[#29242b]">
+      <h1 className="font-serif text-3xl text-[#29242b] sm:text-4xl">
         Jewellery Match Finder
       </h1>
       <p className="mt-3 max-w-2xl text-sm leading-6 text-[#716a75]">
@@ -997,16 +1413,16 @@ export function MatchFinderPage({
 export function AboutPage() {
   return (
     <main>
-      <section className="mx-auto grid max-w-[1480px] gap-8 px-4 py-12 sm:px-7 lg:grid-cols-[0.8fr_1.2fr] lg:px-12 lg:py-20">
+      <section className="mx-auto grid max-w-[1480px] gap-8 px-4 py-10 sm:px-7 lg:grid-cols-[0.8fr_1.2fr] lg:px-12 lg:py-16">
         <div className="flex flex-col justify-center">
           <p className="mb-3 text-[9px] font-semibold tracking-[0.18em] text-[#846a8e]">
-            ABOUT SHREE JEWELLERS
+            ABOUT WATTAMWAR JEWELLERS
           </p>
           <h1 className="font-serif text-4xl leading-tight text-[#29242b] sm:text-5xl">
             A more personal way to explore jewellery.
           </h1>
           <p className="mt-5 max-w-xl text-sm leading-7 text-[#716a75]">
-            Choosing jewellery is personal. Explore the pieces listed by Shree
+            Choosing jewellery is personal. Explore the pieces listed by Wattamwar
             Jewellers, then speak with the showroom about the details that
             matter to you.
           </p>
@@ -1114,16 +1530,16 @@ export function ContactPage({ products }: { products: Product[] }) {
   ];
   return (
     <main>
-      <section className="mx-auto max-w-[1480px] px-4 py-10 sm:px-7 lg:px-12">
+      <section className="mx-auto max-w-[1480px] px-4 py-8 sm:px-7 sm:py-10 lg:px-12 lg:py-12">
         <p className="mb-2 text-[9px] font-semibold tracking-[0.18em] text-[#846a8e]">
           CONTACT
         </p>
-        <h1 className="font-serif text-4xl text-[#29242b] sm:text-5xl">
+        <h1 className="font-serif text-3xl text-[#29242b] sm:text-4xl lg:text-5xl">
           A good place to begin.
         </h1>
         <p className="mt-3 max-w-xl text-sm leading-6 text-[#716a75]">
           For a product question, a custom jewellery idea or a showroom visit,
-          send Shree Jewellers an enquiry directly.
+          send Wattamwar Jewellers an enquiry directly.
         </p>
         <div className="mt-8 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           {contactBlocks.map(({ label, value, icon: Icon, href }) => (
@@ -1150,7 +1566,7 @@ export function ContactPage({ products }: { products: Product[] }) {
         <div className="mt-6 overflow-hidden border border-[#e7e2e8]">
           {SHOP_CONFIG.mapEmbedUrl ? (
             <iframe
-              title="Map to Shree Jewellers showroom"
+              title="Map to Wattamwar Jewellers showroom"
               src={SHOP_CONFIG.mapEmbedUrl}
               loading="lazy"
               className="h-64 w-full border-0"

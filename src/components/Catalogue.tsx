@@ -142,18 +142,18 @@ export function ProductCard({
   const isCompared = compareIds.includes(product.id);
 
   return (
-    <article className="group min-w-0">
-      <div className="product-image relative overflow-hidden bg-[#f5f2f5]">
+    <article className="group min-w-0 self-start overflow-hidden border border-[#e9e1e8] bg-[#fffdfa] transition-shadow duration-300 hover:shadow-[0_10px_30px_rgba(67,34,78,0.08)]">
+      <div className="product-image relative overflow-hidden bg-[#f5f0ed]">
         <Link
           to={`/product/${product.id}`}
           aria-label={`View details for ${product.name}`}
-          className="block size-full"
+          className="block w-full"
         >
           <ProductImage
             src={product.image}
-            alt={`${product.name}, ${product.material}`}
-            className="size-full"
-            imageClassName="size-full object-cover transition-transform duration-500 group-hover:scale-[1.035]"
+            alt={`${product.name}${product.isSample ? ", representative demo photo" : product.material ? `, ${product.material}` : ""}`}
+            className="w-full"
+            imageClassName="block h-auto w-full object-contain"
           />
           <span className="absolute bottom-0 left-0 right-0 flex translate-y-full items-center justify-between bg-[#43224e]/95 px-4 py-3 text-[11px] text-white transition-transform duration-300 group-hover:translate-y-0 group-focus-visible:translate-y-0">
             View details <ArrowRight size={15} />
@@ -191,35 +191,36 @@ export function ProductCard({
             Currently unavailable
           </span>
         )}
+        {product.isSample && <span className="absolute left-3 top-14 border border-[#d8c6a1] bg-[#fffdfa]/95 px-2.5 py-1.5 text-[9px] text-[#725d35]">Demo inventory</span>}
       </div>
-      <div className="pt-3">
-        <div className="flex items-start justify-between gap-2">
+      <div className="flex flex-col p-3 sm:p-4">
+        <div className="flex min-w-0 flex-col items-start gap-1.5">
           <Link
             to={`/product/${product.id}`}
-            className="font-serif text-[16px] leading-5 text-[#28242b] hover:text-[#43224e]"
+            className="font-serif text-[16px] leading-5 text-[#302735] hover:text-[#43224e]"
           >
             {product.name}
           </Link>
-          <span className="shrink-0 text-[9px] text-[#817a84]">
+          <span className="border border-[#e7dcc2] bg-[#faf6ec] px-2 py-1 text-[9px] leading-none text-[#725d35]">
             {product.category}
           </span>
         </div>
-        <p className="mt-1.5 text-[10px] text-[#77717a]">{product.material}</p>
+        {product.material && <p className="mt-2 text-[10px] leading-4 text-[#77717a]">{product.material}</p>}
         <p className="mt-1 text-[9px] text-[#968e99]">Code {product.code}</p>
         <div className="mt-2 flex items-center gap-2">
           {product.price === undefined ? (
-            <span className="text-xs text-[#5e5662]">Price on enquiry</span>
+            <span className="text-xs font-medium text-[#5e4667]">Price on enquiry</span>
           ) : (
             <>
-              <span className="text-xs font-medium text-[#3c3540]">
-                {formatPrice(product.price, product.currency)}
+              <span className="text-xs font-semibold text-[#43224e]">
+                {product.isSample ? `Demo · ${formatPrice(product.price, product.currency)}` : formatPrice(product.price, product.currency)}
               </span>
             </>
           )}
         </div>
         <Link
           to={`/product/${product.id}`}
-          className="mt-3 inline-flex items-center gap-1.5 text-[10px] font-medium text-[#43224e] underline decoration-[#d8c6a1] underline-offset-4 hover:text-[#72567c]"
+          className="mt-3 inline-flex items-center gap-1.5 self-start text-[10px] font-medium text-[#43224e] underline decoration-[#c7ad76] underline-offset-4 hover:text-[#72567c]"
         >
           View details <ArrowRight size={13} />
         </Link>
@@ -247,14 +248,15 @@ export function ProductGrid({
   }
 
   return (
-    <div className="grid grid-cols-2 gap-x-3 gap-y-8 sm:gap-x-5 lg:grid-cols-3 lg:gap-x-6 lg:gap-y-10 xl:grid-cols-4">
+    <div className="columns-1 gap-x-3 sm:columns-2 sm:gap-x-5 lg:columns-3 lg:gap-x-6">
       {products.map((product) => (
-        <ProductCard
-          key={product.id}
-          product={product}
-          isWishlisted={wishlistIds.includes(product.id)}
-          onToggleWishlist={onToggleWishlist}
-        />
+        <div key={product.id} className="mb-8 w-full break-inside-avoid">
+          <ProductCard
+            product={product}
+            isWishlisted={wishlistIds.includes(product.id)}
+            onToggleWishlist={onToggleWishlist}
+          />
+        </div>
       ))}
     </div>
   );
@@ -283,12 +285,12 @@ export function Catalogue({
   return (
     <section
       id="catalogue"
-      className="mx-auto max-w-[1480px] scroll-mt-32 px-4 pb-16 pt-8 sm:px-7 lg:px-12 lg:pt-12"
+      className="mx-auto max-w-[1480px] scroll-mt-32 px-4 pb-12 pt-6 sm:px-7 sm:pb-14 sm:pt-8 lg:px-12 lg:pt-10"
     >
       <div className="mb-8 flex flex-col justify-between gap-5 border-b border-[#e8e4e9] pb-6 md:flex-row md:items-end">
         <div>
           <p className="mb-2 text-[10px] font-semibold tracking-[0.16em] text-[#846a8e]">
-            SHREE JEWELLERS · COLLECTION
+            WATTAMWAR JEWELLERS · COLLECTION
           </p>
           <h1 className="font-serif text-4xl leading-tight text-[#29242b] sm:text-[42px]">
             Jewellery to keep close

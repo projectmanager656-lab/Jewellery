@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
-  HashRouter,
+  BrowserRouter,
   Link,
   Navigate,
   Route,
@@ -29,9 +29,13 @@ import {
 } from "./pages/Pages";
 import type { CatalogueCategory } from "./types";
 import { DEMO_MODE } from "./config/demo";
+import { CartPage, type CartLine } from "./pages/CartPage";
+import { AccountPage } from "./pages/AccountPage";
+import { apiRequest } from "./data/mongodb-api";
 
 const WISHLIST_KEY = "shree-jewellers-wishlist";
 const RECENT_KEY = "shree-jewellers-recently-viewed";
+const CART_KEY = "wattamwar-jewellers-cart";
 type SortMode = "featured" | "price-asc" | "price-desc" | "name";
 
 function readStoredList(key: string): string[] {
@@ -59,6 +63,7 @@ function StoreApp() {
   const [category, setCategory] = useState<CatalogueCategory>("all");
   const [priceRange, setPriceRange] = useState(PRICE_RANGES[0]);
   const [search, setSearch] = useState("");
+  const [storeContent, setStoreContent] = useState<{ announcement?: string; heroEyebrow?: string; heroTitle?: string; heroDescription?: string; newsletterTitle?: string; newsletterDescription?: string }>();
   const [sort, setSort] = useState<SortMode>("featured");
   const [wishlistIds, setWishlistIds] = useState<string[]>(() =>
     readStoredList(WISHLIST_KEY),
@@ -66,6 +71,9 @@ function StoreApp() {
   const [recentIds, setRecentIds] = useState<string[]>(() =>
     readStoredList(RECENT_KEY),
   );
+  const [cart, setCart] = useState<CartLine[]>(() => {
+    try { const parsed: unknown = JSON.parse(localStorage.getItem(CART_KEY) || "[]"); return Array.isArray(parsed) ? parsed.filter((line): line is CartLine => Boolean(line && typeof line.productId === "string" && Number.isInteger(line.quantity) && typeof line.size === "string")) : []; } catch { return []; }
+  });
   const {
     products,
     categories,
@@ -73,12 +81,19 @@ function StoreApp() {
     error: catalogueError,
     refresh: refreshCatalogue,
   } = useCatalogueProducts();
+  useEffect(() => {
+    let active = true;
+    const load = () => { void apiRequest<{ content: typeof storeContent }>("/site-content").then(({ content }) => { if (active && content) setStoreContent(content); }).catch(() => {}); };
+    load(); window.addEventListener("wattamwar-content-updated", load);
+    return () => { active = false; window.removeEventListener("wattamwar-content-updated", load); };
+  }, []);
 
   const categoryOptions = useMemo(() => {
     const fixed = CATEGORIES.filter((item) => ["all", "gold", "diamond"].includes(item.value));
-    const source = categories.length
-      ? categories.map((item) => ({ label: item.name, value: item.slug }))
-      : CATEGORIES.filter((item) => !["all", "gold", "diamond"].includes(item.value));
+    const source = [
+      ...CATEGORIES.filter((item) => !["all", "gold", "diamond"].includes(item.value)),
+      ...categories.map((item) => ({ label: item.name, value: item.slug })),
+    ];
     const seen = new Set(fixed.map((item) => item.value.toLowerCase()));
     return [...fixed, ...source.filter((item) => {
       const key = item.value.toLowerCase();
@@ -111,6 +126,16 @@ function StoreApp() {
       // Recently viewed remains available for the current page session.
     }
   }, [recentIds]);
+  useEffect(() => { try { localStorage.setItem(CART_KEY, JSON.stringify(cart)); } catch { /* Keep the in-memory cart for this session. */ } }, [cart]);
+
+  const addToCart = useCallback((product: import("./types").Product, size: string) => {
+    if (product.isSample || !product.price || (product.stockQuantity ?? 0) < 1) return;
+    setCart((current) => {
+      const index = current.findIndex((line) => line.productId === product.id && line.size === size);
+      if (index < 0) return [...current, { productId: product.id, quantity: 1, size }];
+      return current.map((line, i) => i === index ? { ...line, quantity: Math.min((product.stockQuantity ?? 1), line.quantity + 1) } : line);
+    });
+  }, []);
 
   const toggleWishlist = useCallback((productId: string) => {
     setWishlistIds((current) =>
@@ -153,7 +178,7 @@ function StoreApp() {
 
   return (
     <>
-      <Announcement />
+      <Announcement message={storeContent?.announcement} />
       {DEMO_MODE && (
         <aside className="border-b border-[#dfd0ad] bg-[#fbf7ed] px-4 py-2.5 text-center text-[11px] leading-5 text-[#5e4b29]" role="status">
           <strong>Static demo catalogue.</strong> Product names, images, details, and prices are illustrative only and do not represent verified showroom inventory or current prices.
@@ -164,18 +189,21 @@ function StoreApp() {
         category={category}
         search={search}
         wishlistCount={wishlistIds.length}
+        cartCount={cart.reduce((sum, line) => sum + line.quantity, 0)}
         onSearchChange={setSearch}
         onSearchSubmit={submitSearch}
         onSelectCategory={selectCategory}
       />
-      {!DEMO_MODE && catalogueLoading && <p role="status" className="px-4 py-3 text-center text-xs text-[#716a75]">Loading published jewellery…</p>}
+      {!DEMO_MODE && catalogueLoading && <p role="status" className="px-4 py-1.5 text-center text-xs text-[#716a75]">Loading published jewellery…</p>}
       {!DEMO_MODE && catalogueError && (
-        <div role="alert" className="border-b border-[#eadfca] bg-[#fbf8f1] px-4 py-4 text-center">
-          <p className="font-serif text-base text-[#43224e]">We’re having trouble opening the collection.</p>
-          <p className="mt-1 text-xs text-[#716a75]">{catalogueError}</p>
-          <button type="button" onClick={() => void refreshCatalogue()} disabled={catalogueLoading} className="mt-3 border border-[#d6c6a0] px-4 py-2 text-[11px] font-medium text-[#43224e] hover:bg-white disabled:opacity-60">
+        <div role="alert" className="border-b border-[#eadfca] bg-[#fbf8f1] px-4 py-2">
+          <div className="mx-auto flex max-w-[1480px] flex-wrap items-center justify-center gap-x-3 gap-y-1 text-center">
+          <p className="font-serif text-sm text-[#43224e]">We’re having trouble opening the collection.</p>
+          <p className="text-[11px] text-[#716a75]">{catalogueError}</p>
+          <button type="button" onClick={() => void refreshCatalogue()} disabled={catalogueLoading} className="inline-flex min-h-8 items-center border border-[#d6c6a0] px-3 text-[10px] font-medium text-[#43224e] transition-colors hover:bg-white disabled:opacity-60">
             {catalogueLoading ? "Trying again…" : "Try again"}
           </button>
+          </div>
         </div>
       )}
       <Routes>
@@ -190,6 +218,7 @@ function StoreApp() {
               wishlistIds={wishlistIds}
               onToggleWishlist={toggleWishlist}
               recentlyViewed={recentlyViewed}
+              content={storeContent}
             />
           }
         />
@@ -199,6 +228,8 @@ function StoreApp() {
             <CataloguePage
               categories={categoryOptions}
               products={products}
+              catalogueLoading={catalogueLoading}
+              catalogueError={catalogueError}
               category={category}
               priceRange={priceRange}
               search={search}
@@ -222,10 +253,13 @@ function StoreApp() {
               wishlistIds={wishlistIds}
               onToggleWishlist={toggleWishlist}
               onRecentlyViewed={recordRecentlyViewed}
+              onAddToCart={addToCart}
             />
           }
         />
         <Route path="/about" element={<AboutPage />} />
+        <Route path="/cart" element={<CartPage products={products} cart={cart} setCart={setCart} />} />
+        <Route path="/account" element={<AccountPage />} />
         <Route
           path="/occasions/:occasion"
           element={
@@ -309,9 +343,9 @@ function StoreApp() {
 export default function App() {
   return (
     <CompareProvider>
-      <HashRouter>
+      <BrowserRouter>
         <StoreApp />
-      </HashRouter>
+      </BrowserRouter>
     </CompareProvider>
   );
 }

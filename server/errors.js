@@ -1,3 +1,5 @@
+import { safeErrorDetails } from "./safeLogging.js";
+
 export class HttpError extends Error {
   constructor(status, message, details) {
     super(message);
@@ -32,6 +34,6 @@ export function errorHandler(error, _req, res, _next) {
     res.status(error.status).json({ error: error.message, ...(error.details ? { details: error.details } : {}) });
     return;
   }
-  console.error("Unhandled API error:", error?.name ?? "Error");
+  console.error("Unhandled API error:", safeErrorDetails(error));
   res.status(500).json({ error: "An unexpected server error occurred." });
 }

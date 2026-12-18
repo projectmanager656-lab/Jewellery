@@ -4,7 +4,7 @@
 :root {
   font-family: "DM Sans", sans-serif;
   color: #29242b;
-  background: #fff;
+  background: #fcfaf7;
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
@@ -23,6 +23,7 @@ html {
 body {
   min-width: 320px;
   margin: 0;
+  background: #fcfaf7;
   overflow-x: clip;
 }
 
@@ -52,12 +53,15 @@ select:focus-visible {
   background: #43224e;
 }
 
-.product-image {
-  aspect-ratio: 0.89;
-}
-
 .product-detail-image {
   aspect-ratio: 1 / 1.02;
+  cursor: zoom-in;
+}
+
+.product-detail-image.zoomed img {
+  transform: scale(1.7);
+  cursor: zoom-out;
+  transition: transform 240ms ease;
 }
 
 .product-thumb {

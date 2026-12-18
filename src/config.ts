@@ -1,7 +1,7 @@
 import type { CategoryOption, PriceRange, ShopConfig } from "./types";
 
 export const SHOP_CONFIG: ShopConfig = {
-  name: "Shree Jewellers",
+  name: "Wattamwar Jewellers",
   currency: "INR",
   phone: "",
   whatsapp: "",
@@ -20,6 +20,9 @@ export const CATEGORIES: CategoryOption[] = [
   { label: "Necklaces", value: "Necklaces" },
   { label: "Earrings", value: "Earrings" },
   { label: "Rings", value: "Rings" },
+  { label: "Gold Rings", value: "gold-rings" },
+  { label: "Wedding Rings", value: "wedding-rings" },
+  { label: "Diamond Rings", value: "diamond-rings" },
   { label: "Bangles", value: "Bangles" },
   { label: "Bracelets", value: "Bracelets" },
   { label: "Mangalsutras", value: "Mangalsutras" },

@@ -1,6 +1,6 @@
-# Shree Jewellers
+# Wattamwar Jewellers
 
-A React and TypeScript jewellery catalogue and enquiry website. Customers browse products and contact the showroom directly. There is no cart, checkout, online ordering, or payment flow.
+A React and TypeScript jewellery storefront with a MongoDB-backed catalogue, customer accounts, saved cart and unpaid order requests. Online payment is not configured; checkout never represents an order as paid.
 
 ## Local development
 
@@ -27,9 +27,18 @@ npm run build:demo
 npm run preview -- --host 0.0.0.0
 ```
 
-For static hosting, set the provider's build command to `npm run build:demo` and publish `dist/`. Do not use the regular `npm run build` command for this demo deployment: it intentionally leaves demo mode off and builds the MongoDB-backed production storefront. The Match Finder and every other customer catalogue page share the catalogue hook, so a bundle built in regular mode will request the API on any of those pages.
+For static hosting, set the provider's build command to `npm run build:demo` and publish `dist/`. This repository also includes `vercel.json`, which explicitly sets that build command and the `dist` output directory. The demo build also sets `VITE_DEMO_MODE=true` in the script itself, so a stale dashboard environment value cannot turn the static bundle back onto the MongoDB API.
 
-Deploy the generated `dist/` folder to any static host. The committed `.env.demo` contains only the public `VITE_DEMO_MODE=true` switch. Demo products are sourced from `src/data/products.ts` through `src/data/demo-catalogue.ts`; they are shown with a persistent notice that their product details and prices are illustrative and unverified. The static demo intentionally does not offer Admin login; admin authentication remains available only through the separately configured MongoDB backend. The project currently has no local product image files, so the illustrative catalogue uses its existing remote Unsplash image URLs.
+Do not use the regular `npm run build` command for this demo deployment: it intentionally leaves demo mode off and builds the MongoDB-backed production storefront. The Match Finder and every other customer catalogue page share the catalogue hook, so a bundle built in regular mode will request the API on those pages.
+
+Deploy the generated `dist/` folder to Vercel or any static host. The committed `.env.demo` contains only the public `VITE_DEMO_MODE=true` switch. Demo products are sourced from `src/data/products.ts` through `src/data/demo-catalogue.ts`; they are shown with a persistent notice that their product details and prices are illustrative and unverified. The static demo intentionally does not offer Admin login; admin authentication remains available only through the separately configured MongoDB backend. The project also contains local Wattamwar jewellery photos in `public/`, which are registered as representative images in the MongoDB gallery by the demo seed.
+
+## Vercel redeployment
+
+1. In Vercel Project Settings, set **Framework Preset** to **Vite**, **Build Command** to `npm run build:demo`, and **Output Directory** to `dist`. The committed `vercel.json` records these settings too.
+2. If Vercel shows an environment override named `VITE_DEMO_MODE`, set it to `true`, or leave it blank: `vercel.json` and `package.json` force demo mode for this build command.
+3. Trigger **Redeploy** for the latest commit. To replace an existing deployment, do not deploy from a stale branch or use Vercel's cached old build. A clean redeploy is recommended after confirming `npm run build:demo` passes locally.
+4. Open the public catalogue route and verify the demo notice appears, product cards are populated, category/search/sort controls work, and no “We’re having trouble opening the collection” banner remains.
 
 Set the approved showroom phone and WhatsApp numbers in `src/config.ts` before deployment if those direct contact links should be active. No contact details are fabricated.
 
@@ -39,7 +48,7 @@ Set the approved showroom phone and WhatsApp numbers in `src/config.ts` before d
 2. Copy `.env.server.example` to `.env.server`. Set `MONGODB_URI` to Atlas's driver connection string and `MONGODB_DB_NAME` to the database name. URL-encode special characters in the database user's password.
 3. Generate a unique `JWT_SECRET` of at least 32 characters (for example, `openssl rand -base64 48`). Keep all values in `.env.server`; never put them in a `VITE_` variable.
 4. Set `CLIENT_ORIGIN` to the exact website origin. The default is `http://localhost:5173`.
-5. Optional but required for admin image uploads: create a Cloudinary account and set `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, and `CLOUDINARY_API_SECRET` in `.env.server`. The backend stores authenticated images and signed delivery URLs. Do not put Cloudinary credentials in the frontend.
+5. Optional; required for admin product and gallery uploads: create a Cloudinary account, open its console for the correct cloud, and set `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, and `CLOUDINARY_API_SECRET` in project-root `.env.server`. Keep these backend-only. Restart `npm run server:dev`; the protected gallery endpoint reports whether image storage is configured. Uploads are admin-only, limited to 12 JPEG/PNG/WebP/AVIF files up to 8 MB each, and are served over HTTPS with Cloudinary `f_auto,q_auto` delivery. MongoDB stores the Cloudinary `public_id` and original `secure_url` separately.
 6. Create the first admin after the API environment and Atlas access are configured: `npm run admin:create`. Run it from an interactive terminal; it asks for an email and twice-entered password without echoing the password. Passwords are hashed with bcrypt; there is no public registration route.
 
 The API refuses to start without `MONGODB_URI` and a sufficiently long `JWT_SECRET`. It connects to Atlas before listening. `/api/health` is available after startup. A real connection and catalogue query have not been verified in this workspace because `.env.server` and Atlas credentials are not configured here.
@@ -58,7 +67,9 @@ This is a dry run and makes no database connection or writes. It reports the num
 npm run catalogue:import-samples -- --apply
 ```
 
-The importer creates unpublished drafts only, preserves any existing product with the same code, and tags Unsplash images as external references so deletion never calls Cloudinary for those URLs. Review product details, replace sample photos with approved business images, and verify each price and availability in Admin before publishing. No sample entries are imported or published automatically.
+The importer creates unpublished drafts only and preserves existing products with matching codes. It is separate from the 14-category store demo seed below.
+
+To preview the repeatable 70-item, clearly labelled demo catalogue without connecting to MongoDB, run `npm run catalogue:seed-demo`. To apply it to the configured existing database, run `npm run catalogue:seed-demo -- --apply`. The seed uses `$setOnInsert`, leaves existing records untouched, marks every record as demo and unavailable, and uses the example prices only as demo values. Several categories have no matching local product photo yet; those demo cards use the built-in image fallback. Replace demo content and confirm real specifications and images before offering real products.
 
 Products, categories, and image metadata use the Mongoose models under `server/models`. Public routes expose published products and categories. Product listing supports search, category, price, featured/new/bestseller filters, sorting, and pagination. The customer app retains its existing category, search, price, and sorting controls. Admin routes use an HttpOnly session cookie, hashed passwords, origin checks, rate-limited login, server-side authorization, and field validation.
 

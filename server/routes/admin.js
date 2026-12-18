@@ -3,6 +3,7 @@ import multer from "multer";
 import mongoose from "mongoose";
 import { HttpError } from "../errors.js";
 import { categoryToDto, productToDto } from "../productDto.js";
+import { assertImageFiles } from "../imageValidation.js";
 import { categorySchema, createProductSchema, mongoIdSchema, updateCategorySchema, updateProductSchema } from "../validation.js";
 
 const imageUpload = multer({
@@ -58,7 +59,7 @@ export function createAdminRouter({ Product, Category, requireAdmin, storage }) 
     const input = validate(createProductSchema, req.body);
     if (!(await Category.exists({ _id: input.categoryId }))) throw new HttpError(400, "Selected category does not exist.");
     const product = new Product(toProductFields(input));
-    if (product.isPublished && product.images.length === 0) {
+    if (product.isPublished && !product.isSample && product.images.length === 0) {
       throw new HttpError(400, "Add at least one image before publishing a product.");
     }
     await product.save();
@@ -75,7 +76,7 @@ export function createAdminRouter({ Product, Category, requireAdmin, storage }) 
     const product = await Product.findById(req.params.id);
     if (!product) throw new HttpError(404, "Product not found.");
     Object.assign(product, toProductFields(input));
-    if (product.isPublished && product.images.length === 0) {
+    if (product.isPublished && !product.isSample && product.images.length === 0) {
       throw new HttpError(400, "Add at least one image before publishing a product.");
     }
     await product.save();
@@ -91,7 +92,7 @@ export function createAdminRouter({ Product, Category, requireAdmin, storage }) 
       throw new HttpError(503, "Configure Cloudinary before deleting a product that has stored images.");
     }
     for (const image of product.images) {
-      if (image.storageKey && !image.storageKey.startsWith("external:")) await storage.remove(image.storageKey);
+      if (image.storageKey && !image.storageKey.startsWith("external:")) await storage.remove(image.publicId || image.storageKey);
     }
     await product.deleteOne();
     res.status(204).end();
@@ -101,6 +102,7 @@ export function createAdminRouter({ Product, Category, requireAdmin, storage }) 
     validId(req.params.id, "product");
     if (!storage.configured) throw new HttpError(503, "Image storage is not configured on the server.");
     if (!req.files?.length) throw new HttpError(400, "Choose at least one image to upload.");
+    assertImageFiles(req.files);
     const product = await Product.findById(req.params.id);
     if (!product) throw new HttpError(404, "Product not found.");
 
@@ -135,7 +137,7 @@ export function createAdminRouter({ Product, Category, requireAdmin, storage }) 
     if (product.isPublished && product.images.length === 1) {
       throw new HttpError(409, "A published product must retain at least one image. Unpublish it before removing its last image.");
     }
-    if (!image.storageKey.startsWith("external:")) await storage.remove(image.storageKey);
+    if (!image.storageKey.startsWith("external:")) await storage.remove(image.publicId || image.storageKey);
     image.deleteOne();
     await product.save();
     await product.populate("categoryId", "slug name");

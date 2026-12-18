@@ -26,6 +26,33 @@ export function createRequireAdmin({ AdminUser, jwtSecret, cookieName }) {
   };
 }
 
+export function createRequireCustomer({ Customer, jwtSecret, cookieName }) {
+  return async function requireCustomer(req, _res, next) {
+    try {
+      const token = req.cookies?.[cookieName];
+      if (!token) throw new HttpError(401, "Customer sign-in required.");
+      const claims = jwt.verify(token, jwtSecret, { algorithms: ["HS256"] });
+      if (typeof claims !== "object" || typeof claims.sub !== "string" || claims.role !== "customer") {
+        throw new HttpError(401, "Invalid customer session.");
+      }
+      const customer = await Customer.findOne({ _id: claims.sub, isActive: true });
+      if (!customer) throw new HttpError(401, "Customer session is no longer valid.");
+      req.customer = customer;
+      next();
+    } catch (error) {
+      next(error instanceof HttpError ? error : new HttpError(401, "Customer session is invalid or expired."));
+    }
+  };
+}
+
+export function createOptionalCustomer({ Customer, jwtSecret, cookieName }) {
+  const requireCustomer = createRequireCustomer({ Customer, jwtSecret, cookieName });
+  return function optionalCustomer(req, res, next) {
+    if (!req.cookies?.[cookieName]) return next();
+    return requireCustomer(req, res, next);
+  };
+}
+
 export function enforceBrowserOrigin(clientOrigin) {
   return function checkOrigin(req, _res, next) {
     if (["GET", "HEAD", "OPTIONS"].includes(req.method)) return next();

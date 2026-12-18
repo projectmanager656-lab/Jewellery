@@ -7,6 +7,7 @@ import {
   Phone,
   Scale,
   Search,
+  ShoppingBag,
   X,
 } from "lucide-react";
 import { SHOP_CONFIG } from "../config";
@@ -19,6 +20,7 @@ interface HeaderProps {
   category: CatalogueCategory;
   search: string;
   wishlistCount: number;
+  cartCount: number;
   onSearchChange: (value: string) => void;
   onSearchSubmit: () => void;
   onSelectCategory: (value: CatalogueCategory) => void;
@@ -29,10 +31,10 @@ interface FooterProps {
   onSelectCategory: (value: CatalogueCategory) => void;
 }
 
-export function Announcement() {
+export function Announcement({ message }: { message?: string }) {
   return (
-    <div className="bg-[#3e214a] px-4 py-2 text-center text-[9px] font-medium tracking-[0.16em] text-white sm:text-[10px]">
-      A CONSIDERED COLLECTION · SHREE JEWELLERS
+    <div className="bg-[#3e214a] px-4 py-0.5 text-center text-[9px] font-medium tracking-[0.16em] text-white sm:text-[10px]">
+      {message || "A CONSIDERED COLLECTION · WATTAMWAR JEWELLERS"}
     </div>
   );
 }
@@ -42,6 +44,7 @@ export function Header({
   category,
   search,
   wishlistCount,
+  cartCount,
   onSearchChange,
   onSearchSubmit,
   onSelectCategory,
@@ -82,8 +85,8 @@ export function Header({
   }
 
   return (
-    <header className="sticky top-0 z-40 border-b border-[#ece8ed] bg-white/95 backdrop-blur-md">
-      <div className="mx-auto grid max-w-[1480px] grid-cols-[1fr_auto_1fr] items-center gap-3 px-4 py-3 sm:px-7 lg:grid-cols-[1fr_minmax(240px,470px)_1fr] lg:px-12">
+    <header className="sticky top-0 z-40 border-b border-[#e8dfcf] bg-[#fffdfa]/95 shadow-[0_2px_12px_rgba(45,31,49,0.04)] backdrop-blur-md">
+      <div className="mx-auto grid max-w-[1480px] grid-cols-[1fr_auto_1fr] items-center gap-2 px-4 py-2 sm:px-7 lg:grid-cols-[1fr_minmax(240px,470px)_1fr] lg:px-12">
         <button
           type="button"
           aria-label={menuOpen ? "Close navigation" : "Open navigation"}
@@ -95,17 +98,17 @@ export function Header({
         </button>
         <Link
           to="/"
-          className="col-start-2 row-start-1 grid justify-items-center leading-none lg:col-start-1 lg:justify-self-start"
+          aria-label="Wattamwar Jewellers home"
+          className="col-start-2 row-start-1 grid justify-items-center place-content-center leading-none lg:col-start-1 lg:justify-self-start"
         >
-          <span className="font-serif text-[29px] text-[#43224e] sm:text-[32px]">
+          <span className="font-serif text-[18px] tracking-wide text-[#a88443] sm:text-[25px]">
             {SHOP_CONFIG.name}
-          </span>
-          <span className="mt-1.5 text-[7px] font-medium tracking-[0.28em] text-[#77717a]">
-            FINE JEWELLERY
           </span>
         </Link>
         <div className="hidden lg:block">{searchField()}</div>
         <div className="col-start-3 row-start-1 flex items-center justify-self-end gap-3 sm:gap-5">
+          <Link to="/cart" aria-label={`Shopping bag, ${cartCount} items`} className="relative grid size-9 place-items-center text-[#43224e] hover:text-[#7b6185]"><ShoppingBag size={18} strokeWidth={1.6}/>{cartCount > 0 && <span className="absolute -right-1 -top-1 grid size-4 place-items-center rounded-full bg-[#4a2c55] text-[9px] text-white">{cartCount}</span>}</Link>
+          <Link to="/account" aria-label="Customer account" className="hidden text-[10px] text-[#43224e] md:block">Account</Link>
           <Link
             to="/compare"
             aria-label={`Compare products, ${compareIds.length} selected`}
@@ -150,7 +153,7 @@ export function Header({
       <div className="border-y border-[#3e214a] bg-[#3e214a]">
         <nav
           aria-label="Main navigation"
-          className="mx-auto hidden max-w-[1480px] flex-wrap items-center justify-center gap-x-7 gap-y-2 px-6 py-3 lg:flex"
+          className="mx-auto hidden max-w-[1480px] flex-wrap items-center justify-center gap-x-7 gap-y-2 border-b border-[#c6ad7b]/35 px-6 py-2 lg:flex"
         >
           <Link
             to="/"
@@ -200,11 +203,11 @@ export function Header({
           </Link>
         </nav>
       </div>
-      <div className="px-4 pb-3 lg:hidden">{searchField()}</div>
+      <div className="px-4 pb-1 lg:hidden">{searchField()}</div>
       {menuOpen && (
         <nav
           aria-label="Mobile navigation"
-          className="absolute left-0 right-0 top-full max-h-[75vh] overflow-auto border-b border-[#e8e2eb] bg-white px-5 py-3 shadow-lg lg:hidden"
+          className="absolute left-0 right-0 top-full max-h-[75vh] overflow-auto border-b border-[#e8dfcf] bg-[#fffdfa] px-5 py-3 shadow-lg lg:hidden"
         >
           <div className="grid grid-cols-2 gap-x-5 border-b border-[#eeeaf0] pb-2">
             <Link
@@ -291,10 +294,10 @@ export function Footer({ categories, onSelectCategory }: FooterProps) {
   }
 
   return (
-    <footer className="mt-16 bg-[#241c27] text-white">
+    <footer className="mt-10 bg-[#241c27] text-white sm:mt-12">
       <div className="mx-auto grid max-w-[1480px] gap-10 px-6 py-12 sm:grid-cols-2 lg:grid-cols-[1.2fr_1fr_1.15fr_1.2fr] lg:px-12">
         <div>
-          <Link to="/" className="font-serif text-3xl">
+          <Link to="/" className="font-serif text-3xl uppercase tracking-[0.08em] text-[#d1b16c]">
             {SHOP_CONFIG.name}
           </Link>
           <p className="mt-4 max-w-56 text-sm leading-6 text-white/60">
@@ -335,7 +338,7 @@ export function Footer({ categories, onSelectCategory }: FooterProps) {
             Custom jewellery studio
           </Link>
           <Link to="/about" className="hover:text-white">
-            About Shree Jewellers
+            About Wattamwar Jewellers
           </Link>
         </div>
         <div className="flex flex-col gap-3 text-sm text-white/70">

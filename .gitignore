@@ -4,6 +4,5 @@ dist/
 .env*
 !.env.example
 !.env.server.example
-!.env.demo
 .vercel/
 *.log

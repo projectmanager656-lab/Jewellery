@@ -25,7 +25,7 @@ function makeEnquiry(
   const selected =
     product || products.find((item) => item.id === fields.interest);
   const productUrl = selected
-    ? `${window.location.origin}${window.location.pathname}#/product/${selected.id}`
+    ? `${window.location.origin}/product/${selected.id}`
     : "";
 
   return [
